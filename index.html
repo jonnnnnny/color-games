@@ -1198,27 +1198,47 @@
       /* 语音串行：iOS 的 cancel() 清不掉队列，两句挨着播就会连读。
          顺序播报（queue:true）时若正在播，只记下最新一句，等当前播完再播，绝不叠加排队。 */
       let pendingSpeech = null;
+      let speechActive = false;
+      let speechGen = 0;
       function speak(text, opts = {}) {
         if (!soundEnabled || !('speechSynthesis' in window)) { if (opts.onend) opts.onend(); return; }
         const synth = window.speechSynthesis;
-        if (opts.queue && synth.speaking) { pendingSpeech = text; return; }
+        // 排队只等「活着的」当前句：用 speechActive 而非 synth.speaking——合成器挂起时
+        // speaking 可能一直为 true，但当前句已被看门狗 finish 掉，此时排队会永远没人放行。
+        if (opts.queue && speechActive) { pendingSpeech = text; return; }
         synth.cancel();
         pendingSpeech = null;
+        const gen = ++speechGen;
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'zh-CN'; u.rate = .82; u.pitch = 1.18;
         // onend：播完（或播出失败/被取消）时回调一次，先放行排队的语音再跑回调。
         // 注意：queue 模式下若正好在播，本句只进 pending 槽，onend 不会被记住。
+        // 代次守卫：只有当前句的 finish 才能放行 pending 并跑 onend 推进回调；被停播
+        // （stopSpeech 递增代次）或新句取代的旧句，迟到的 finish 两者都不许做——否则
+        // 回主页又秒进同一模式时，旧回调会在新局里跳题/跳关（数字记忆会直接跳一关）。
         let done = false;
         const finish = () => {
           if (done) return; done = true;
-          if (pendingSpeech) { const t = pendingSpeech; pendingSpeech = null; speak(t); }
-          if (opts.onend) opts.onend();
+          const current = gen === speechGen;
+          if (current) {
+            speechActive = false;
+            if (pendingSpeech) { const t = pendingSpeech; pendingSpeech = null; speak(t); }
+          }
+          if (current && opts.onend) opts.onend();
         };
         u.onend = finish; u.onerror = finish;
         synth.speak(u);
+        speechActive = true;
+        // 看门狗：iOS 上 onend/onerror 偶尔都不触发（cancel 后吞句、系统挂起合成器）。
+        // 带 onend 的 9 处回调卡着下一题/结算推进，不触发会软锁死当前题；不带 onend 的
+        // 普通语音若被吞，排队等它的下一题提示词（pendingSpeech）也会一直不播。
+        // 故每句都兜底：按字数估时长再留足余量，正常播完先到、看门狗空转无害（finish 幂等）。
+        setTimeout(finish, 1200 + text.length * 450);
       }
       function stopSpeech() {
+        speechGen++;
         pendingSpeech = null;
+        speechActive = false;
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       }
 
