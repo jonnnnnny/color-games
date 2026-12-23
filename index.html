@@ -66,6 +66,9 @@
       .brand { display: flex; align-items: center; gap: 9px; font-size: clamp(18px, 4vw, 24px); font-weight: 900; letter-spacing: .03em; }
       .brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: conic-gradient(#f36c70 0 16%, #ffb854 16% 32%, #f4df55 32% 48%, #7fcf7b 48% 64%, #68b9e8 64% 80%, #a67bdb 80%); box-shadow: 0 4px 0 rgba(86, 64, 116, .14); }
       .brand-mark::after { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--cream); }
+      .header-actions { display: flex; gap: 10px; }
+      .lang-button { display: grid; place-items: center; min-width: 47px; height: 47px; padding: 0 12px; border: 0; border-radius: 16px; color: var(--ink); background: white; box-shadow: 0 4px 0 rgba(68, 54, 102, .13); cursor: pointer; font-size: 16px; font-weight: 900; font-family: inherit; transition: transform .15s ease; }
+      .lang-button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(68, 54, 102, .13); }
       .sound-button { display: grid; place-items: center; width: 47px; height: 47px; border: 0; border-radius: 16px; color: var(--ink); background: white; box-shadow: 0 4px 0 rgba(68, 54, 102, .13); cursor: pointer; font-size: 22px; transition: transform .15s ease; }
       .sound-button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(68, 54, 102, .13); }
 
@@ -639,7 +642,10 @@
     <div class="app">
       <header>
         <div class="brand"><span class="brand-mark"></span><span>彩虹小课堂</span></div>
-        <button class="sound-button" id="soundButton" type="button" aria-label="朗读题目">🔊</button>
+        <div class="header-actions">
+          <button class="lang-button" id="langButton" type="button" aria-label="切换到英文模式">EN</button>
+          <button class="sound-button" id="soundButton" type="button" aria-label="朗读题目">🔊</button>
+        </div>
       </header>
       <main>
         <section class="game-card" id="home" aria-live="polite">
@@ -1048,9 +1054,9 @@
 
       /* ---------- 形状闯关体系（F-1.3） ---------- */
       const shapeLevels = [
-        { name: '形状启蒙', rounds: 3, choices: 2, palette: ['圆形', '方形', '三角形', '梯形'], message: '你已经认识基础形状啦！' },
-        { name: '形状探险', rounds: 4, choices: 3, palette: ['圆形', '方形', '三角形', '星形', '梯形'], message: '好多形状都难不倒你！' },
-        { name: '形状大师', rounds: 5, choices: 4, palette: shapes.map(s => s.name), message: '你是小小形状大师！' }
+        { name: '形状启蒙', rounds: 3, choices: 2, palette: ['圆形', '方形', '三角形', '梯形'], message: '你已经认识基础形状啦！', enMessage: 'You learned the basic shapes!' },
+        { name: '形状探险', rounds: 4, choices: 3, palette: ['圆形', '方形', '三角形', '星形', '梯形'], message: '好多形状都难不倒你！', enMessage: 'So many shapes, and you got them all!' },
+        { name: '形状大师', rounds: 5, choices: 4, palette: shapes.map(s => s.name), message: '你是小小形状大师！', enMessage: "You're a little shape master!" }
       ];
       const shapeTotalRounds = shapeLevels.reduce((s, l) => s + l.rounds, 0);
 
@@ -1086,10 +1092,10 @@
       ];
 
       const levels = [
-        { name: '颜色启蒙', rounds: 3, choices: 2, palette: ['红色', '黄色', '蓝色'], message: '你已经学会基础颜色啦！' },
-        { name: '颜色探险', rounds: 4, choices: 3, palette: ['红色', '橙色', '黄色', '绿色', '蓝色', '粉色'], message: '好多颜色都难不倒你！' },
-        { name: '颜色大师', rounds: 5, choices: 4, palette: ['红色', '橙色', '黄色', '绿色', '青色', '蓝色', '紫色', '粉色'], message: '你是小小颜色大师！' },
-        { name: '颜色魔法', rounds: 6, choices: 4, palette: colors.map(c => c.name), message: '恭喜通关！你是颜色魔法师！' }
+        { name: '颜色启蒙', rounds: 3, choices: 2, palette: ['红色', '黄色', '蓝色'], message: '你已经学会基础颜色啦！', enMessage: 'You learned the basic colors!' },
+        { name: '颜色探险', rounds: 4, choices: 3, palette: ['红色', '橙色', '黄色', '绿色', '蓝色', '粉色'], message: '好多颜色都难不倒你！', enMessage: 'So many colors, and you got them all!' },
+        { name: '颜色大师', rounds: 5, choices: 4, palette: ['红色', '橙色', '黄色', '绿色', '青色', '蓝色', '紫色', '粉色'], message: '你是小小颜色大师！', enMessage: "You're a little color master!" },
+        { name: '颜色魔法', rounds: 6, choices: 4, palette: colors.map(c => c.name), message: '恭喜通关！你是颜色魔法师！', enMessage: "You did it! You're a color wizard!" }
       ];
       const totalRounds = levels.reduce((s, l) => s + l.rounds, 0);
 
@@ -1200,6 +1206,46 @@
       let pendingSpeech = null;
       let speechActive = false;
       let speechGen = 0;
+      /* ---------- 英文模式：词汇英文，界面保持中文 ---------- */
+      // 中文名是全站的键（掌握度记录、调色板、匹配判断都不动），英文只做显示和朗读。
+      const EN_WORDS = {
+        // 颜色
+        '红色': 'Red', '橙色': 'Orange', '黄色': 'Yellow', '绿色': 'Green', '青色': 'Cyan',
+        '蓝色': 'Blue', '紫色': 'Purple', '粉色': 'Pink', '白色': 'White',
+        // 形状
+        '圆形': 'Circle', '方形': 'Square', '三角形': 'Triangle', '星形': 'Star',
+        '心形': 'Heart', '菱形': 'Diamond', '梯形': 'Trapezoid',
+        // 实物
+        '苹果': 'Apple', '爱心': 'Heart', '小花': 'Flower', '蘑菇': 'Mushroom', '橘子': 'Orange',
+        '小鱼': 'Fish', '胡萝卜': 'Carrot', '气球': 'Balloon', '星星': 'Star', '柠檬': 'Lemon',
+        '梨子': 'Pear', '大树': 'Tree', '青苹果': 'Green Apple', '雨伞': 'Umbrella', '水滴': 'Water Drop',
+        '小汽车': 'Car', '帆船': 'Sailboat', '葡萄': 'Grapes', '蝴蝶': 'Butterfly', '茄子': 'Eggplant',
+        '小房子': 'House', '冰淇淋': 'Ice Cream', '云朵': 'Cloud', '雪人': 'Snowman', '鸡蛋': 'Egg',
+        '太阳': 'Sun', '皮球': 'Ball', '车轮': 'Wheel', '钟表': 'Clock', '甜甜圈': 'Donut',
+        '窗户': 'Window', '盒子': 'Box', '手帕': 'Handkerchief', '饼干': 'Cookie', '图画': 'Picture',
+        '屋顶': 'Roof', '三明治': 'Sandwich', '旗帜': 'Flag', '衣架': 'Hanger', '切片蛋糕': 'Cake',
+        '魔法棒': 'Magic Wand', '海星': 'Starfish', '星星糖': 'Star Candy', '星星灯': 'Star Light',
+        '贺卡': 'Card', '草莓': 'Strawberry', '棒棒糖': 'Lollipop', '风筝': 'Kite', '宝石': 'Gem',
+        '拼图块': 'Puzzle Piece', '领结': 'Bow Tie', '窗花': 'Paper Cut', '花盆': 'Flowerpot',
+        '水桶': 'Bucket', '灯罩': 'Lampshade', '纸杯': 'Paper Cup', '凳子': 'Stool',
+        '空盒子': 'Empty Box', '空手': 'Empty Hand', '小鸭': 'Duck', '积木': 'Blocks', '糖果': 'Candy',
+        '叶子': 'Leaf', '手指': 'Finger', '彩虹': 'Rainbow', '螃蟹': 'Crab',
+        // 拼图图案
+        '火箭': 'Rocket', '小船': 'Boat', '小猫': 'Cat', '花朵': 'Flower', '城堡': 'Castle',
+        '高塔': 'Tower', '小桥': 'Bridge', '机器人': 'Robot', '圣诞树': 'Christmas Tree',
+        '小狗': 'Dog', '小鸟': 'Bird', '小兔': 'Rabbit',
+        // 数字与难度
+        '零': 'Zero', '一': 'One', '二': 'Two', '三': 'Three', '四': 'Four', '五': 'Five',
+        '六': 'Six', '七': 'Seven', '八': 'Eight', '九': 'Nine', '十': 'Ten',
+        '简单': 'Easy', '中等': 'Medium', '困难': 'Hard'
+      };
+      let lang = loadProgress().lang === 'en' ? 'en' : 'zh';
+      const isEn = () => lang === 'en';
+      const t = (zh, en) => isEn() ? en : zh;
+      const w = name => isEn() ? (EN_WORDS[name] || name) : name;
+      const wl = name => w(name).toLowerCase();
+      const aAn = word => /^[aeiou]/i.test(word) ? 'an' : 'a';
+
       function speak(text, opts = {}) {
         if (!soundEnabled || !('speechSynthesis' in window)) { if (opts.onend) opts.onend(); return; }
         const synth = window.speechSynthesis;
@@ -1210,7 +1256,7 @@
         pendingSpeech = null;
         const gen = ++speechGen;
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'zh-CN'; u.rate = .82; u.pitch = 1.18;
+        u.lang = isEn() ? 'en-US' : 'zh-CN'; u.rate = .82; u.pitch = 1.18;
         // onend：播完（或播出失败/被取消）时回调一次，先放行排队的语音再跑回调。
         // 注意：queue 模式下若正好在播，本句只进 pending 槽，onend 不会被记住。
         // 代次守卫：只有当前句的 finish 才能放行 pending 并跑 onend 推进回调；被停播
@@ -1308,7 +1354,7 @@
           const btn = document.createElement('button');
           btn.className = 'color-choice' + (color.pale ? ' is-pale' : '');
           btn.type = 'button'; btn.style.background = color.hex;
-          btn.setAttribute('aria-label', color.name); btn.dataset.color = color.name;
+          btn.setAttribute('aria-label', w(color.name)); btn.dataset.color = color.name;
           btn.addEventListener('click', e => onClick(color, btn, e));
           el.answers.appendChild(btn);
         });
@@ -1317,7 +1363,7 @@
       /* ---------- 题目渲染 ---------- */
       function renderItem(showName = true) {
         const item = currentItem, color = currentColor;
-        el.colorName.textContent = color.name.split('').join(' ');
+        el.colorName.textContent = isEn() ? w(color.name) : color.name.split('').join(' ');
         el.colorName.style.color = color.hex;
         el.colorName.style.opacity = showName ? '' : '0';
         el.colorName.classList.toggle('blurred', !showName);
@@ -1425,17 +1471,17 @@
         currentItem = deck[questionInLevel];
         currentColor = colorByName.get(currentItem.color);
         renderItem(true);
-        el.hint.innerHTML = `找到和<strong>${currentItem.noun}</strong>一样的颜色吧！`;
+        el.hint.innerHTML = t(`找到和<strong>${currentItem.noun}</strong>一样的颜色吧！`, `Find the color of the <strong>${wl(currentItem.noun)}</strong>!`);
         renderProgress();
         renderChoices(makeChoices(currentColor, level.choices, level.palette), onLevelPick);
-        setTimeout(() => speak(`请找出${currentColor.name}的${currentItem.noun}`, { queue: true }), 200);
+        setTimeout(() => speak(t(`请找出${currentColor.name}的${currentItem.noun}`, `Find the ${wl(currentColor.name)} ${wl(currentItem.noun)}!`), { queue: true }), 200);
       }
       function onLevelPick(color, btn, e) {
         if (locked) return;
         if (color.name !== currentColor.name) {
           btn.classList.add('is-wrong'); playWrong(); combo = 0; wrongCount += 1; updateHud();
           lives -= 1; renderLives();
-          el.hint.innerHTML = `没关系，再找找<strong>${currentColor.name}</strong>！`;
+          el.hint.innerHTML = t(`没关系，再找找<strong>${currentColor.name}</strong>！`, `Try again! Find <strong>${wl(currentColor.name)}</strong>!`);
           setTimeout(() => btn.classList.remove('is-wrong'), 420);
           recordMastery('color', currentColor.name, false);
           if (lives <= 0) { locked = true; setTimeout(finishGame, 600); }
@@ -1446,12 +1492,12 @@
         btn.classList.add('is-correct'); playCorrect(); playCombo(combo);
         spawnBurst(e.clientX, e.clientY);
         if (combo >= 2) { el.comboText.classList.remove('pop'); void el.comboText.offsetWidth; el.comboText.classList.add('pop'); }
-        if (combo >= 2 && combo % 3 === 0) popupText(`连击 x${combo}！`);
+        if (combo >= 2 && combo % 3 === 0) popupText(t(`连击 x${combo}！`, `Combo x${combo}!`));
         document.querySelectorAll('.color-choice').forEach(c => c.disabled = true);
-        el.hint.innerHTML = `<strong>答对啦！</strong>${currentColor.name}${currentItem.noun}真漂亮！`;
+        el.hint.innerHTML = t(`<strong>答对啦！</strong>${currentColor.name}${currentItem.noun}真漂亮！`, `<strong>Great job!</strong> The ${wl(currentColor.name)} ${wl(currentItem.noun)} is so pretty!`);
         // 下一题/过关画面等这句答对语音播完再出（至少保留原来 850ms 的停顿）；已回主页则不跳
         const t0 = Date.now();
-        speak(`答对啦！这是 ${currentColor.name}`, { onend: () => {
+        speak(t(`答对啦！这是 ${currentColor.name}`, `Great job! It's ${wl(currentColor.name)}!`), { onend: () => {
           if (el.play.hidden) return;
           setTimeout(() => {
             if (el.play.hidden) return;
@@ -1470,8 +1516,8 @@
         const stars = wrongHere === 0 ? 3 : wrongHere === 1 ? 2 : 1;
         levelStars.push(stars);
         el.levelAward.innerHTML = starRow(stars);
-        el.levelCompleteTitle.textContent = `第 ${levelIndex + 1} 关完成！`;
-        el.levelCompleteText.textContent = level.message;
+        el.levelCompleteTitle.textContent = t(`第 ${levelIndex + 1} 关完成！`, `Level ${levelIndex + 1} complete!`);
+        el.levelCompleteText.textContent = t(level.message, level.enMessage);
         el.nextLevelButton.textContent = levelIndex + 1 < levels.length ? `进入第 ${levelIndex + 2} 关` : '查看成绩';
         el.nextLevelButton.onclick = () => {
           el.levelComplete.classList.remove('show');
@@ -1480,7 +1526,7 @@
         };
         el.levelComplete.classList.add('show');
         confettiBurst();
-        speak(`第 ${levelIndex + 1} 关完成，${level.message}`, { queue: true });
+        speak(t(`第 ${levelIndex + 1} 关完成，${level.message}`, `Level ${levelIndex + 1} complete! ${level.enMessage}`), { queue: true });
       }
 
       /* ---- 模式二：记忆挑战 ---- */
@@ -1503,13 +1549,13 @@
         el.roundText.textContent = `第 ${round + 1} / ${deck.length} 题`;
         el.progressFill.style.width = `${((round + 1) / deck.length) * 100}%`;
         el.starsText.textContent = `★ ${score}`;
-        el.hint.innerHTML = `记住<strong>${currentItem.noun}</strong>的颜色，它马上会藏起来！`;
+        el.hint.innerHTML = t(`记住<strong>${currentItem.noun}</strong>的颜色，它马上会藏起来！`, `Remember the color of the <strong>${wl(currentItem.noun)}</strong>. It's going to hide!`);
         el.peekRing.classList.add('show');
-        speak(`请记住这个${currentItem.noun}的颜色`, { queue: true });
+        speak(t(`请记住这个${currentItem.noun}的颜色`, `Remember the color of the ${wl(currentItem.noun)}!`), { queue: true });
         memoryTimer = setTimeout(() => {
           el.peekRing.classList.remove('show');
           renderItem(false);
-          el.hint.innerHTML = `刚才的<strong>${currentItem.noun}</strong>是什么颜色？`;
+          el.hint.innerHTML = t(`刚才的<strong>${currentItem.noun}</strong>是什么颜色？`, `What color was the <strong>${wl(currentItem.noun)}</strong>?`);
           locked = false;
           renderChoices(makeChoices(currentColor, 3), onMemoryPick);
         }, 2800);
@@ -1519,18 +1565,18 @@
         if (color.name !== currentColor.name) {
           btn.classList.add('is-wrong'); playWrong(); combo = 0; wrongCount += 1;
           lives -= 1; renderLives(); updateHud();
-          el.hint.innerHTML = `是<strong>${currentColor.name}</strong>哦，记住它！`;
+          el.hint.innerHTML = t(`是<strong>${currentColor.name}</strong>哦，记住它！`, `It's <strong>${wl(currentColor.name)}</strong>! Remember it!`);
           setTimeout(() => btn.classList.remove('is-wrong'), 420);
           if (lives <= 0) {
             locked = true;
             // 结算画面等这句播完再出（至少保留原来 600ms 的停顿）；已回主页则不跳
             const t0 = Date.now();
-            speak(`你选的是${color.name}，不对哦，再想想`, { onend: () => {
+            speak(t(`你选的是${color.name}，不对哦，再想想`, `That's ${wl(color.name)}. Try again!`), { onend: () => {
               if (el.play.hidden) return;
               setTimeout(() => { if (!el.play.hidden) finishGame(); }, Math.max(0, 600 - (Date.now() - t0)));
             } });
           } else {
-            speak(`你选的是${color.name}，不对哦，再想想`);
+            speak(t(`你选的是${color.name}，不对哦，再想想`, `That's ${wl(color.name)}. Try again!`));
           }
           return;
         }
@@ -1540,13 +1586,13 @@
         spawnBurst(e.clientX, e.clientY);
         document.querySelectorAll('.color-choice').forEach(c => c.disabled = true);
         el.colorName.style.opacity = ''; renderItem(true);
-        el.hint.innerHTML = `<strong>记性真棒！</strong>${currentColor.name}${currentItem.noun}`;
+        el.hint.innerHTML = t(`<strong>记性真棒！</strong>${currentColor.name}${currentItem.noun}`, `<strong>Great memory!</strong> The ${wl(currentColor.name)} ${wl(currentItem.noun)}!`);
         el.starsText.textContent = `★ ${score}`;
         updateHud();
         round += 1;
         // 下一题等这句答对语音播完再出（至少保留原来 1000ms 的停顿）；已回主页则不跳
         const t0 = Date.now();
-        speak(`答对啦！这是${currentColor.name}`, { onend: () => {
+        speak(t(`答对啦！这是${currentColor.name}`, `Great job! It's ${wl(currentColor.name)}!`), { onend: () => {
           if (el.play.hidden) return;
           setTimeout(() => {
             if (el.play.hidden) return;
@@ -1574,7 +1620,7 @@
         currentItem = pick(artPool);
         currentColor = colorByName.get(currentItem.color);
         renderItem(true);
-        el.hint.innerHTML = `找到<strong>${currentItem.noun}</strong>的颜色！`;
+        el.hint.innerHTML = t(`找到<strong>${currentItem.noun}</strong>的颜色！`, `Find the color of the <strong>${wl(currentItem.noun)}</strong>!`);
         renderChoices(makeChoices(currentColor, 4), onTimedPick);
         // 限时冲刺以前全程没有语音、只靠音效，孩子不会读题面文字。
         // 每题读出题目（不用 queue：冲刺节奏快，排队会让语音落后于当前题；
@@ -1582,7 +1628,7 @@
         // 已结算（gameArea 隐藏）时不再补读题目，避免盖掉结算语音。
         setTimeout(() => {
           if (mode === 'timed' && timeLeft > 0 && !el.gameArea.hidden) {
-            speak(`请找出${currentColor.name}的${currentItem.noun}`);
+            speak(t(`请找出${currentColor.name}的${currentItem.noun}`, `Find the ${wl(currentColor.name)} ${wl(currentItem.noun)}!`));
           }
         }, 150);
       }
@@ -1591,7 +1637,7 @@
         if (color.name !== currentColor.name) {
           btn.classList.add('is-wrong'); playWrong(); combo = 0;
           timeLeft = Math.max(0, timeLeft - 2); updateHud();
-          el.hint.innerHTML = `是<strong>${currentColor.name}</strong>，扣 2 秒！`;
+          el.hint.innerHTML = t(`是<strong>${currentColor.name}</strong>，扣 2 秒！`, `It's <strong>${wl(currentColor.name)}</strong>! Minus 2 seconds!`);
           setTimeout(() => btn.classList.remove('is-wrong'), 420);
           return;
         }
@@ -1601,8 +1647,8 @@
         btn.classList.add('is-correct'); playCorrect(); playCombo(combo);
         spawnBurst(e.clientX, e.clientY);
         if (combo >= 2) { el.comboText.classList.remove('pop'); void el.comboText.offsetWidth; el.comboText.classList.add('pop'); }
-        if (combo >= 3 && combo % 3 === 0) popupText(`连击 ×${combo}！`);
-        el.hint.innerHTML = `<strong>答对啦！</strong>+1 秒`;
+        if (combo >= 3 && combo % 3 === 0) popupText(t(`连击 ×${combo}！`, `Combo ×${combo}!`));
+        el.hint.innerHTML = t(`<strong>答对啦！</strong>+1 秒`, `<strong>Great job!</strong> Plus 1 second!`);
         updateHud();
         setTimeout(renderTimedQuestion, 380);
       }
@@ -1625,7 +1671,7 @@
         locked = false;
         const { target, distractor } = oddDeck[round];
         currentColor = target;
-        el.colorName.textContent = '找不同'; el.colorName.style.color = 'var(--purple)';
+        el.colorName.textContent = t('找不同', 'Odd One Out'); el.colorName.style.color = 'var(--purple)';
         el.colorName.style.opacity = '';
         el.colorName.classList.remove('blurred');
         el.objectBox.classList.remove('hidden-art', 'peek');
@@ -1635,7 +1681,7 @@
         el.roundText.textContent = `第 ${round + 1} / ${oddDeck.length} 题`;
         el.progressFill.style.width = `${((round + 1) / oddDeck.length) * 100}%`;
         el.starsText.textContent = `★ ${score}`;
-        el.hint.innerHTML = `四个颜色块里，哪一个和<strong>其他三个不一样</strong>？`;
+        el.hint.innerHTML = t(`四个颜色块里，哪一个和<strong>其他三个不一样</strong>？`, `Which color is <strong>different</strong>?`);
         const buttons = shuffled([target, target, target, distractor]);
         el.answers.innerHTML = '';
         buttons.forEach(color => {
@@ -1646,7 +1692,7 @@
           btn.addEventListener('click', ev => onOddPick(color, btn, ev));
           el.answers.appendChild(btn);
         });
-        setTimeout(() => speak('找出颜色不一样的那一块', { queue: true }), 200);
+        setTimeout(() => speak(t('找出颜色不一样的那一块', 'Find the different color!'), { queue: true }), 200);
       }
       function onOddPick(color, btn, e) {
         if (locked) return;
@@ -1654,8 +1700,8 @@
         if (color.name === target.name) {
           btn.classList.add('is-wrong'); playWrong(); combo = 0; wrongCount += 1;
           lives -= 1; renderLives(); updateHud();
-          el.hint.innerHTML = `注意看，<strong>${distractor.name}</strong>才是不同的！`;
-          speak(`你选的是${color.name}，不对哦，再找找`);
+          el.hint.innerHTML = t(`注意看，<strong>${distractor.name}</strong>才是不同的！`, `Look! <strong>${w(distractor.name)}</strong> is the different one!`);
+          speak(t(`你选的是${color.name}，不对哦，再找找`, `That's ${wl(color.name)}. Look again!`));
           setTimeout(() => btn.classList.remove('is-wrong'), 420);
           if (lives <= 0) { locked = true; setTimeout(finishGame, 600); }
           return;
@@ -1665,8 +1711,8 @@
         btn.classList.add('is-correct'); playCorrect(); playCombo(combo);
         spawnBurst(e.clientX, e.clientY);
         document.querySelectorAll('.color-choice').forEach(c => c.disabled = true);
-        el.hint.innerHTML = `<strong>火眼金睛！</strong>是${distractor.name}`;
-        speak(`火眼金睛！这是${distractor.name}`);
+        el.hint.innerHTML = t(`<strong>火眼金睛！</strong>是${distractor.name}`, `<strong>Sharp eyes!</strong> It's ${wl(distractor.name)}!`);
+        speak(t(`火眼金睛！这是${distractor.name}`, `Sharp eyes! This is ${wl(distractor.name)}!`));
         el.starsText.textContent = `★ ${score}`;
         updateHud();
         round += 1;
@@ -1725,7 +1771,7 @@
         });
         el.finish.classList.add('show');
         confettiBurst();
-        speak(`游戏结束，你得了 ${score} 分！`, { queue: true });
+        speak(t(`游戏结束，你得了 ${score} 分！`, `Game over! You got ${score} points!`), { queue: true });
       }
       function collectBadges(stars) {
         const list = [];
@@ -1770,7 +1816,7 @@
         const shapeObj = shapeObjects[currentShape.name] || [];
         const noun = shapeObj.length ? pick(shapeObj) : currentShape.name;
 
-        el.colorName.textContent = currentShape.display;
+        el.colorName.textContent = isEn() ? w(currentShape.name) : currentShape.display;
         el.colorName.style.color = currentShape.color;
         el.colorName.style.opacity = '';
         el.colorName.classList.remove('blurred');
@@ -1784,11 +1830,11 @@
         el.starsText.textContent = `★ ${shapeLevelStars.reduce((a, b) => a + b, 0)}`;
         el.levelBadge.textContent = `第 ${shapeLevelIndex + 1} 关 · ${level.name}`;
 
-        el.hint.innerHTML = `找到和<strong>${noun}</strong>一样的形状吧！`;
+        el.hint.innerHTML = t(`找到和<strong>${noun}</strong>一样的形状吧！`, `Find the shape of the <strong>${wl(noun)}</strong>!`);
 
         const choices = makeShapeChoices(currentShape, level.choices, level.palette);
         renderShapeChoices(choices, onShapePick);
-        setTimeout(() => speak(`请找出${currentShape.name}`, { queue: true }), 200);
+        setTimeout(() => speak(t(`请找出${currentShape.name}`, `Find the ${wl(currentShape.name)}!`), { queue: true }), 200);
       }
       function makeShapeChoices(answer, count, palette) {
         const pool = palette ? shapes.filter(s => palette.includes(s.name)) : shapes;
@@ -1802,7 +1848,7 @@
           btn.className = 'color-choice shape-choice';
           btn.type = 'button';
           btn.style.background = '#f5f1fa';
-          btn.setAttribute('aria-label', shape.name);
+          btn.setAttribute('aria-label', w(shape.name));
           btn.dataset.shape = shape.name;
           const art = document.createElement('span');
           art.className = `shape-art ${shape.cls}`;
@@ -1817,7 +1863,7 @@
         if (shape.name !== currentShape.name) {
           btn.classList.add('is-wrong'); playWrong(); combo = 0; wrongCount += 1; updateHud();
           lives -= 1; renderLives();
-          el.hint.innerHTML = `没关系，再找找<strong>${currentShape.name}</strong>！`;
+          el.hint.innerHTML = t(`没关系，再找找<strong>${currentShape.name}</strong>！`, `Try again! Find the <strong>${wl(currentShape.name)}</strong>!`);
           setTimeout(() => btn.classList.remove('is-wrong'), 420);
           recordMastery('shape', currentShape.name, false);
           if (lives <= 0) { locked = true; setTimeout(finishGame, 600); }
@@ -1828,12 +1874,12 @@
         btn.classList.add('is-correct'); playCorrect(); playCombo(combo);
         spawnBurst(e.clientX, e.clientY);
         if (combo >= 2) { el.comboText.classList.remove('pop'); void el.comboText.offsetWidth; el.comboText.classList.add('pop'); }
-        if (combo >= 2 && combo % 3 === 0) popupText(`连击 x${combo}！`);
+        if (combo >= 2 && combo % 3 === 0) popupText(t(`连击 x${combo}！`, `Combo x${combo}!`));
         document.querySelectorAll('.color-choice').forEach(c => c.disabled = true);
-        el.hint.innerHTML = `<strong>答对啦！</strong>这是${currentShape.name}！`;
+        el.hint.innerHTML = t(`<strong>答对啦！</strong>这是${currentShape.name}！`, `<strong>Great job!</strong> This is ${aAn(wl(currentShape.name))} ${wl(currentShape.name)}!`);
         // 下一题/过关画面等这句答对语音播完再出（至少保留原来 850ms 的停顿）；已回主页则不跳
         const t0 = Date.now();
-        speak(`答对啦！这是${currentShape.name}`, { onend: () => {
+        speak(t(`答对啦！这是${currentShape.name}`, `Great job! This is ${aAn(wl(currentShape.name))} ${wl(currentShape.name)}!`), { onend: () => {
           if (el.play.hidden) return;
           setTimeout(() => {
             if (el.play.hidden) return;
@@ -1852,8 +1898,8 @@
         const stars = wrongHere === 0 ? 3 : wrongHere === 1 ? 2 : 1;
         shapeLevelStars.push(stars);
         el.levelAward.innerHTML = starRow(stars);
-        el.levelCompleteTitle.textContent = `第 ${shapeLevelIndex + 1} 关完成！`;
-        el.levelCompleteText.textContent = level.message;
+        el.levelCompleteTitle.textContent = t(`第 ${shapeLevelIndex + 1} 关完成！`, `Level ${shapeLevelIndex + 1} complete!`);
+        el.levelCompleteText.textContent = t(level.message, level.enMessage);
         el.nextLevelButton.textContent = shapeLevelIndex + 1 < shapeLevels.length ? `进入第 ${shapeLevelIndex + 2} 关` : '查看成绩';
         el.nextLevelButton.onclick = () => {
           el.levelComplete.classList.remove('show');
@@ -1862,7 +1908,7 @@
         };
         el.levelComplete.classList.add('show');
         confettiBurst();
-        speak(`第 ${shapeLevelIndex + 1} 关完成，${level.message}`, { queue: true });
+        speak(t(`第 ${shapeLevelIndex + 1} 关完成，${level.message}`, `Level ${shapeLevelIndex + 1} complete! ${level.enMessage}`), { queue: true });
       }
 
       /* ===== 模式六：自由探索（F-2.1） ===== */
@@ -1873,7 +1919,7 @@
         document.getElementById('exploreTabShape').classList.remove('active');
         document.getElementById('exploreTabCombo').classList.remove('active');
         renderExploreGrid();
-        speak('点一点，听听它们叫什么名字');
+        speak(t('点一点，听听它们叫什么名字', 'Tap and listen to their names!'));
       }
       function renderExploreGrid() {
         const grid = document.getElementById('exploreGrid');
@@ -1883,13 +1929,13 @@
             const card = document.createElement('button');
             card.className = 'explore-card exp-color';
             card.type = 'button';
-            card.innerHTML = `<div class="explore-art"><div class="explore-swatch" style="background:${color.hex}"></div></div><div class="explore-label">${color.name}</div>`;
+            card.innerHTML = `<div class="explore-art"><div class="explore-swatch" style="background:${color.hex}"></div></div><div class="explore-label">${w(color.name)}</div>`;
             card.addEventListener('click', e => {
               card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
               playCorrect();
               spawnBurst(e.clientX, e.clientY, 10);
-              speak(color.name);
-              document.getElementById('exploreHint').innerHTML = `这是<strong>${color.name}</strong>！`;
+              speak(w(color.name));
+              document.getElementById('exploreHint').innerHTML = t(`这是<strong>${color.name}</strong>！`, `This is <strong>${wl(color.name)}</strong>!`);
               recordMastery('color', color.name, true);
             });
             grid.appendChild(card);
@@ -1905,14 +1951,14 @@
             card.appendChild(art);
             const label = document.createElement('div');
             label.className = 'explore-label';
-            label.textContent = shape.name;
+            label.textContent = w(shape.name);
             card.appendChild(label);
             card.addEventListener('click', e => {
               card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
               playCorrect();
               spawnBurst(e.clientX, e.clientY, 10);
-              speak(shape.name);
-              document.getElementById('exploreHint').innerHTML = `这是<strong>${shape.name}</strong>！`;
+              speak(w(shape.name));
+              document.getElementById('exploreHint').innerHTML = t(`这是<strong>${shape.name}</strong>！`, `This is ${aAn(wl(shape.name))} <strong>${wl(shape.name)}</strong>!`);
               recordMastery('shape', shape.name, true);
             });
             grid.appendChild(card);
@@ -1921,7 +1967,7 @@
           // 颜色+形状：每个形状 × 每种颜色，标注「什么颜色的什么形状」
           shapes.forEach(shape => {
             colors.forEach(color => {
-              const comboName = `${color.name}的${shape.name}`;
+              const comboName = t(`${color.name}的${shape.name}`, `${w(color.name)} ${w(shape.name)}`);
               const card = document.createElement('button');
               card.className = 'explore-card exp-shape exp-combo';
               card.type = 'button';
@@ -1938,7 +1984,7 @@
                 playCorrect();
                 spawnBurst(e.clientX, e.clientY, 10);
                 speak(comboName);
-                document.getElementById('exploreHint').innerHTML = `这是<strong>${comboName}</strong>！`;
+                document.getElementById('exploreHint').innerHTML = t(`这是<strong>${comboName}</strong>！`, `This is ${aAn(wl(color.name))} <strong>${wl(color.name)} ${wl(shape.name)}</strong>!`);
                 recordMastery('color', color.name, true);
                 recordMastery('shape', shape.name, true);
               });
@@ -2017,13 +2063,13 @@
         const hintEl = document.getElementById('enlightenHint');
 
         if (enlightenType === 'color') {
-          nameEl.textContent = item.name.split('').join(' ');
+          nameEl.textContent = isEn() ? w(item.name) : item.name.split('').join(' ');
           nameEl.style.color = item.hex;
           obj.className = `tone-art ${item.art}`;
           obj.style.setProperty('--tone', item.hex);
           obj.classList.toggle('is-pale', !!((typeof colorByName !== 'undefined' && colorByName.get(item.name)) || {}).pale);
           objBox.classList.remove('hidden-art');
-          hintEl.innerHTML = `点一点<strong>${item.name}</strong>吧！`;
+          hintEl.innerHTML = t(`点一点<strong>${item.name}</strong>吧！`, enlightenType === 'color' ? `Tap <strong>${wl(item.name)}</strong>!` : `Tap the <strong>${wl(item.name)}</strong>!`);
           // 1 选 1：只有一个选项，点击即正确
           answersEl.innerHTML = '';
           const btn = document.createElement('button');
@@ -2033,14 +2079,14 @@
           if (item.name === '白色' || item.name === '黄色') btn.classList.add('is-pale');
           btn.addEventListener('click', e => onEnlightenPick(item, btn, e));
           answersEl.appendChild(btn);
-          setTimeout(() => speak(`这是${item.name}，点一点${item.name}吧`, { queue: true }), 200);
+          setTimeout(() => speak(t(`这是${item.name}，点一点${item.name}吧`, enlightenType === 'color' ? `This is ${wl(item.name)}. Tap ${wl(item.name)}!` : `This is ${aAn(wl(item.name))} ${wl(item.name)}. Tap the ${wl(item.name)}!`), { queue: true }), 200);
         } else {
-          nameEl.textContent = item.name.split('').join(' ');
+          nameEl.textContent = isEn() ? w(item.name) : item.name.split('').join(' ');
           nameEl.style.color = item.color;
           obj.className = `shape-art ${item.cls}`;
           obj.style.setProperty('--s-color', item.color);
           objBox.classList.remove('hidden-art');
-          hintEl.innerHTML = `点一点<strong>${item.name}</strong>吧！`;
+          hintEl.innerHTML = t(`点一点<strong>${item.name}</strong>吧！`, enlightenType === 'color' ? `Tap <strong>${wl(item.name)}</strong>!` : `Tap the <strong>${wl(item.name)}</strong>!`);
           answersEl.innerHTML = '';
           const btn = document.createElement('button');
           btn.className = 'color-choice large shape-choice';
@@ -2052,7 +2098,7 @@
           btn.appendChild(art);
           btn.addEventListener('click', e => onEnlightenPick(item, btn, e));
           answersEl.appendChild(btn);
-          setTimeout(() => speak(`这是${item.name}，点一点${item.name}吧`, { queue: true }), 200);
+          setTimeout(() => speak(t(`这是${item.name}，点一点${item.name}吧`, enlightenType === 'color' ? `This is ${wl(item.name)}. Tap ${wl(item.name)}!` : `This is ${aAn(wl(item.name))} ${wl(item.name)}. Tap the ${wl(item.name)}!`), { queue: true }), 200);
         }
       }
 
@@ -2064,17 +2110,17 @@
         el.scoreText.textContent = `⭐ ${score}`;
         const hintEl = document.getElementById('enlightenHint');
         if (enlightenType === 'color') {
-          hintEl.innerHTML = `<strong>太棒啦！</strong>这是${item.name}！`;
+          hintEl.innerHTML = t(`<strong>太棒啦！</strong>这是${item.name}！`, `<strong>Great job!</strong> This is ${enlightenType === 'color' ? wl(item.name) : aAn(wl(item.name)) + ' ' + wl(item.name)}!`);
           recordMastery('color', item.name, true);
         } else {
-          hintEl.innerHTML = `<strong>太棒啦！</strong>这是${item.name}！`;
+          hintEl.innerHTML = t(`<strong>太棒啦！</strong>这是${item.name}！`, `<strong>Great job!</strong> This is ${enlightenType === 'color' ? wl(item.name) : aAn(wl(item.name)) + ' ' + wl(item.name)}!`);
           recordMastery('shape', item.name, true);
         }
         document.querySelectorAll('#enlightenAnswers .color-choice').forEach(c => c.disabled = true);
         enlightenIndex += 1;
         // 下一题/结算画面等这句答对语音播完再出（至少保留原来 1200ms 的停顿）；已离开启蒙画面则不跳
         const t0 = Date.now();
-        speak(`太棒啦！这是${item.name}`, { onend: () => {
+        speak(t(`太棒啦！这是${item.name}`, `Great job! This is ${enlightenType === 'color' ? wl(item.name) : aAn(wl(item.name)) + ' ' + wl(item.name)}!`), { onend: () => {
           setTimeout(() => {
             if (document.getElementById('enlightenArea').hidden) return;
             renderEnlightenQuestion();
@@ -2091,15 +2137,15 @@
         celebrate.hidden = false;
         confettiBurst();
         if (enlightenType === 'color') {
-          title.textContent = '太棒啦！';
-          text.textContent = `你认识了 ${enlightenQueue.length} 种颜色！`;
-          speak(`太棒啦！你认识了${enlightenQueue.length}种颜色！`, { queue: true });
+          title.textContent = t('太棒啦！', 'Great job!');
+          text.textContent = t(`你认识了 ${enlightenQueue.length} 种颜色！`, `You learned ${enlightenQueue.length} colors!`);
+          speak(t(`太棒啦！你认识了${enlightenQueue.length}种颜色！`, `Great job! You learned ${enlightenQueue.length} colors!`), { queue: true });
           nextBtn.textContent = '再学一次';
           nextBtn.onclick = () => { celebrate.hidden = true; document.getElementById('enlightenArea').hidden = false; startEnlighten('color'); };
         } else {
-          title.textContent = '太棒啦！';
-          text.textContent = `你认识了 ${enlightenQueue.length} 种形状！`;
-          speak(`太棒啦！你认识了${enlightenQueue.length}种形状！`, { queue: true });
+          title.textContent = t('太棒啦！', 'Great job!');
+          text.textContent = t(`你认识了 ${enlightenQueue.length} 种形状！`, `You learned ${enlightenQueue.length} shapes!`);
+          speak(t(`太棒啦！你认识了${enlightenQueue.length}种形状！`, `Great job! You learned ${enlightenQueue.length} shapes!`), { queue: true });
           nextBtn.textContent = '再学一次';
           nextBtn.onclick = () => { celebrate.hidden = true; document.getElementById('enlightenArea').hidden = false; startEnlighten('shape'); };
         }
@@ -2128,7 +2174,7 @@
             spawnBalloon();
           }
         }, 1500);
-        speak('戳一戳彩色气球吧');
+        speak(t('戳一戳彩色气球吧', 'Pop the colorful balloons!'));
       }
       function stopBalloon() {
         balloonActive = false;
@@ -2164,8 +2210,8 @@
         balloon.classList.add('popping');
         playCorrect();
         spawnBurst(e.clientX, e.clientY, 16);
-        speak(color.name);
-        document.getElementById('balloonHint').innerHTML = `戳到了<strong style="color:${color.hex}">${color.name}</strong>气球！`;
+        speak(w(color.name));
+        document.getElementById('balloonHint').innerHTML = t(`戳到了<strong style="color:${color.hex}">${color.name}</strong>气球！`, `You popped ${aAn(wl(color.name))} <strong style="color:${color.hex}">${wl(color.name)}</strong> balloon!`);
         recordMastery('color', color.name, true);
         setTimeout(() => balloon.remove(), 400);
       }
@@ -2201,13 +2247,13 @@
           pen.className = 'doodle-pen' + (c.hex === doodleColor ? ' active' : '');
           pen.type = 'button';
           pen.style.background = c.hex;
-          pen.setAttribute('aria-label', c.name);
+          pen.setAttribute('aria-label', w(c.name));
           pen.addEventListener('click', () => {
             doodleColor = c.hex;
             doodleCtx.strokeStyle = c.hex;
             colorsEl.querySelectorAll('.doodle-pen').forEach(p => p.classList.remove('active'));
             pen.classList.add('active');
-            speak(c.name);
+            speak(w(c.name));
           });
           colorsEl.appendChild(pen);
         });
@@ -2238,7 +2284,7 @@
         canvas.onpointerup = e => { doodleDrawing = false; };
         canvas.onpointercancel = e => { doodleDrawing = false; };
 
-        speak('用手指画画吧');
+        speak(t('用手指画画吧', 'Draw with your finger!'));
       }
       function getDoodlePos(e) {
         const canvas = document.getElementById('doodleCanvas');
@@ -2263,7 +2309,7 @@
       function startBubble() {
         bubbleActive = true;
         renderBubbles();
-        speak('戳泡泡，啵啵啵');
+        speak(t('戳泡泡，啵啵啵', 'Pop the bubbles! Pop pop pop!'));
       }
       function renderBubbles() {
         const grid = document.getElementById('bubbleGrid');
@@ -2275,26 +2321,26 @@
           bubble.className = 'bubble';
           bubble.type = 'button';
           bubble.style.background = color.hex;
-          bubble.setAttribute('aria-label', `${color.name}气泡`);
+          bubble.setAttribute('aria-label', t(`${color.name}气泡`, `${w(color.name)} bubble`));
           bubble.addEventListener('pointerdown', e => {
             e.preventDefault();
             if (bubble.classList.contains('popped')) return;
             bubble.classList.add('popped');
             playPop();
-            speak(color.name);
+            speak(w(color.name));
             recordMastery('color', color.name, true);
             setTimeout(() => bubble.remove(), 300);
             // 全部戳完自动生成新一批
             setTimeout(() => {
               if (bubbleActive && grid.querySelectorAll('.bubble:not(.popped)').length === 0) {
                 renderBubbles();
-                document.getElementById('bubbleHint').textContent = '新一批泡泡来啦！';
+                document.getElementById('bubbleHint').textContent = t('新一批泡泡来啦！', 'More bubbles!');
               }
             }, 350);
           });
           grid.appendChild(bubble);
         }
-        document.getElementById('bubbleHint').textContent = '戳泡泡，啵啵啵！';
+        document.getElementById('bubbleHint').textContent = t('戳泡泡，啵啵啵！', 'Pop the bubbles! Pop pop pop!');
       }
       function playPop() {
         if (!soundEnabled) return;
@@ -2541,8 +2587,8 @@
         document.getElementById('puzzlePreviewRow').style.display = 'none';
         document.getElementById('puzzlePatternName').textContent = '';
         document.getElementById('puzzleProgress').innerHTML = '';
-        document.getElementById('puzzleHint').textContent = '选一个来玩吧！';
-        speak('拼拼乐，选一个来玩吧');
+        document.getElementById('puzzleHint').textContent = t('选一个来玩吧！', 'Pick one to play!');
+        speak(t('拼拼乐，选一个来玩吧', 'Pick a puzzle to play!'));
       }
       document.getElementById('puzzleMenuSimple').addEventListener('click', startPuzzleSimple);
       document.getElementById('puzzleMenuPattern').addEventListener('click', () => { puzzlePatternPos = 0; startPuzzlePattern(); });
@@ -2635,8 +2681,8 @@
           });
         });
 
-        speak('把形状拖到一样的轮廓里吧');
-        document.getElementById('puzzleHint').textContent = '把形状拖到一样的轮廓里吧！';
+        speak(t('把形状拖到一样的轮廓里吧', 'Drag the shapes to their outlines!'));
+        document.getElementById('puzzleHint').textContent = t('把形状拖到一样的轮廓里吧！', 'Drag the shapes to their outlines!');
       }
 
       function bindPuzzleDragSimple(piece, data) {
@@ -2691,10 +2737,10 @@
               data.currentY = slot.y;
               slot.el.classList.add('filled');
               playCorrect();
-              speak(data.shape.name);
+              speak(w(data.shape.name));
               recordMastery('shape', data.shape.name, true);
               puzzleDone += 1;
-              document.getElementById('puzzleHint').innerHTML = `<strong>太棒啦！</strong>${data.shape.name}拼好了！`;
+              document.getElementById('puzzleHint').innerHTML = t(`<strong>太棒啦！</strong>${data.shape.name}拼好了！`, `<strong>Great job!</strong> The ${wl(data.shape.name)} is done!`);
 
               // 更新进度点
               const dots = document.querySelectorAll('#puzzleProgress .puzzle-dot');
@@ -2703,8 +2749,8 @@
               if (puzzleDone >= puzzleTotal) {
                 setTimeout(() => {
                   confettiBurst();
-                  speak('全部拼完啦！你真棒！', { queue: true });
-                  document.getElementById('puzzleHint').innerHTML = '🎉 全部拼完啦！';
+                  speak(t('全部拼完啦！你真棒！', 'All done! Great job!'), { queue: true });
+                  document.getElementById('puzzleHint').innerHTML = t('🎉 全部拼完啦！', '🎉 All done!');
                   setTimeout(() => { if (puzzleActive) startPuzzleSimple(); }, 2500);
                 }, 400);
               }
@@ -2771,7 +2817,7 @@
         puzzleDone = 0;
         puzzleSlots = [];
 
-        document.getElementById('puzzlePatternName').textContent = `拼一拼：${pattern.name} · ${puzzleLevelOf(pattern)}`;
+        document.getElementById('puzzlePatternName').textContent = t(`拼一拼：${pattern.name} · ${puzzleLevelOf(pattern)}`, `Build: ${w(pattern.name)} · ${w(puzzleLevelOf(pattern))}`);
 
         // 完成图预览：用同一份图案数据画出成品，照着拼
         const preview = document.getElementById('puzzlePreview');
@@ -2827,8 +2873,8 @@
           bindPuzzleDragV2(el, piece);
         });
 
-        document.getElementById('puzzleHint').innerHTML = `把形状拖到对应位置，拼出<strong>${pattern.name}</strong>吧！`;
-        speak(`把形状拖到对应位置，拼出${pattern.name}吧`);
+        document.getElementById('puzzleHint').innerHTML = t(`把形状拖到对应位置，拼出<strong>${pattern.name}</strong>吧！`, `Drag the shapes to build ${aAn(wl(pattern.name))} <strong>${wl(pattern.name)}</strong>!`);
+        speak(t(`把形状拖到对应位置，拼出${pattern.name}吧`, `Drag the shapes to build ${aAn(wl(pattern.name))} ${wl(pattern.name)}!`));
       }
 
       function bindPuzzleDragV2(el, piece) {
@@ -2874,18 +2920,18 @@
             target.el.innerHTML = '';
             target.el.appendChild(makePuzzleArt(piece));
             playCorrect();
-            speak(piece.shape);
+            speak(w(piece.shape));
             recordMastery('shape', piece.shape, true);
             puzzleDone++;
-            document.getElementById('puzzleHint').innerHTML = `<strong>太棒啦！</strong>${piece.shape}放好了！`;
+            document.getElementById('puzzleHint').innerHTML = t(`<strong>太棒啦！</strong>${piece.shape}放好了！`, `<strong>Great job!</strong> The ${wl(piece.shape)} is in place!`);
             const dots = document.querySelectorAll('#puzzleProgress .puzzle-dot');
             if (dots[puzzleDone - 1]) dots[puzzleDone - 1].classList.add('done');
 
             if (puzzleDone >= puzzleTotal) {
               setTimeout(() => {
                 confettiBurst();
-                speak(`${puzzlePatterns[puzzlePatternIdx].name}拼完啦！你真棒！`, { queue: true });
-                document.getElementById('puzzleHint').innerHTML = `🎉 ${puzzlePatterns[puzzlePatternIdx].name}拼完啦！`;
+                speak(t(`${puzzlePatterns[puzzlePatternIdx].name}拼完啦！你真棒！`, `You built ${aAn(wl(puzzlePatterns[puzzlePatternIdx].name))} ${wl(puzzlePatterns[puzzlePatternIdx].name)}! Great job!`), { queue: true });
+                document.getElementById('puzzleHint').innerHTML = t(`🎉 ${puzzlePatterns[puzzlePatternIdx].name}拼完啦！`, `🎉 You built ${aAn(wl(puzzlePatterns[puzzlePatternIdx].name))} ${wl(puzzlePatterns[puzzlePatternIdx].name)}!`);
                 setTimeout(() => { if (puzzleActive) startPuzzlePattern(); }, 2800);
               }, 400);
             }
@@ -2932,7 +2978,7 @@
         magicColorIndex = 0;
         renderMagicColors();
         updateMagicBlock();
-        speak('长按颜色块，看它变魔术');
+        speak(t('长按颜色块，看它变魔术', 'Press and hold the color block. Watch the magic!'));
       }
 
       function stopMagic() {
@@ -2957,7 +3003,7 @@
         const block = document.getElementById('magicBlock');
         const label = document.getElementById('magicLabel');
         block.style.background = color.hex;
-        label.textContent = color.name;
+        label.textContent = w(color.name);
         document.getElementById('magicRingFill').style.width = '0%';
         renderMagicColors();
 
@@ -2967,7 +3013,7 @@
           e.preventDefault();
           block.setPointerCapture(e.pointerId);
           block.classList.add('holding');
-          document.getElementById('magicHint').textContent = '继续按住…';
+          document.getElementById('magicHint').textContent = t('继续按住…', 'Keep holding...');
 
           let progress = 0;
           magicProgressTimer = setInterval(() => {
@@ -2980,14 +3026,14 @@
             magicColorIndex = (magicColorIndex + 1) % magicColorList.length;
             const nextColor = magicColorList[magicColorIndex];
             block.style.background = nextColor.hex;
-            label.textContent = nextColor.name;
+            label.textContent = w(nextColor.name);
             document.getElementById('magicRingFill').style.width = '0%';
             block.classList.remove('holding');
             playCorrect();
             spawnBurst(e.clientX, e.clientY, 20);
-            speak(nextColor.name);
+            speak(w(nextColor.name));
             recordMastery('color', nextColor.name, true);
-            document.getElementById('magicHint').innerHTML = `变出了<strong style="color:${nextColor.hex}">${nextColor.name}</strong>！再长按试试`;
+            document.getElementById('magicHint').innerHTML = t(`变出了<strong style="color:${nextColor.hex}">${nextColor.name}</strong>！再长按试试`, `It's <strong style="color:${nextColor.hex}">${wl(nextColor.name)}</strong> now! Hold it again!`);
             renderMagicColors();
             if (magicProgressTimer) { clearInterval(magicProgressTimer); magicProgressTimer = null; }
           }, 2000);
@@ -2998,7 +3044,7 @@
           if (magicHoldTimer) { clearTimeout(magicHoldTimer); magicHoldTimer = null; }
           if (magicProgressTimer) { clearInterval(magicProgressTimer); magicProgressTimer = null; }
           document.getElementById('magicRingFill').style.width = '0%';
-          if (magicActive) document.getElementById('magicHint').textContent = '长按颜色块，看它变魔术！';
+          if (magicActive) document.getElementById('magicHint').textContent = t('长按颜色块，看它变魔术！', 'Press and hold the color block. Watch the magic!');
         };
 
         block.onpointercancel = () => {
@@ -3033,7 +3079,7 @@
           keyEl.className = 'piano-key';
           keyEl.style.background = key.hex;
           keyEl.dataset.index = i;
-          keyEl.innerHTML = `<span class="key-color">${key.color}</span><span class="key-note">${key.note}</span>`;
+          keyEl.innerHTML = `<span class="key-color">${w(key.color)}</span><span class="key-note">${key.note}</span>`;
           keysEl.appendChild(keyEl);
         });
 
@@ -3053,7 +3099,7 @@
         keysEl.onpointercancel = () => { pianoLastKey = null; };
         keysEl.onpointerleave = () => { pianoLastKey = null; };
 
-        speak('用手指滑动琴键，弹奏彩虹旋律');
+        speak(t('用手指滑动琴键，弹奏彩虹旋律', 'Slide your finger on the keys. Play the rainbow!'));
       }
 
       function stopPiano() {
@@ -3082,7 +3128,7 @@
         // 播放音符
         tone(key.freq, 0.3, 'sine', 0, 0.12);
         tone(key.freq * 2, 0.15, 'sine', 0, 0.04); // 泛音
-        document.getElementById('pianoHint').innerHTML = `<strong style="color:${key.hex}">${key.color}</strong> · ${key.note} 🔊`;
+        document.getElementById('pianoHint').innerHTML = `<strong style="color:${key.hex}">${w(key.color)}</strong> · ${key.note} 🔊`;
       }
 
       /* ===== 模式十四：双指捏合放大（F-6.17） ===== */
@@ -3115,7 +3161,7 @@
 
         renderPinchItem();
         bindPinchGestures();
-        speak('用两根手指捏合，放大缩小形状');
+        speak(t('用两根手指捏合，放大缩小形状', 'Pinch with two fingers to zoom in and out!'));
       }
 
       function renderPinchItem() {
@@ -3134,7 +3180,7 @@
           art.style.setProperty('--tone', item.color);
           container.appendChild(art);
         }
-        document.getElementById('pinchScaleLabel').textContent = `缩放: ${Math.round(pinchScale * 100)}% · ${item.name}`;
+        document.getElementById('pinchScaleLabel').textContent = t(`缩放: ${Math.round(pinchScale * 100)}% · ${item.name}`, `Zoom: ${Math.round(pinchScale * 100)}% · ${w(item.name)}`);
       }
 
       function bindPinchGestures() {
@@ -3159,7 +3205,7 @@
           } else if (e.touches.length === 1) {
             // 单指点击朗读
             const item = pinchItems[pinchItemIndex];
-            speak(item.name);
+            speak(w(item.name));
             if (item.type === 'shape') recordMastery('shape', item.name, true);
             else recordMastery('color', item.color, true);
           }
@@ -3173,7 +3219,7 @@
             const ratio = dist / pinchStartDist;
             pinchScale = Math.max(0.3, Math.min(3, pinchStartScale * ratio));
             document.getElementById('pinchItem').style.transform = `scale(${pinchScale})`;
-            document.getElementById('pinchScaleLabel').textContent = `缩放: ${Math.round(pinchScale * 100)}% · ${pinchItems[pinchItemIndex].name}`;
+            document.getElementById('pinchScaleLabel').textContent = t(`缩放: ${Math.round(pinchScale * 100)}% · ${pinchItems[pinchItemIndex].name}`, `Zoom: ${Math.round(pinchScale * 100)}% · ${w(pinchItems[pinchItemIndex].name)}`);
           }
         };
 
@@ -3183,14 +3229,14 @@
           e.preventDefault();
           pinchScale = Math.max(0.3, Math.min(3, pinchScale - e.deltaY * 0.001));
           document.getElementById('pinchItem').style.transform = `scale(${pinchScale})`;
-          document.getElementById('pinchScaleLabel').textContent = `缩放: ${Math.round(pinchScale * 100)}% · ${pinchItems[pinchItemIndex].name}`;
+          document.getElementById('pinchScaleLabel').textContent = t(`缩放: ${Math.round(pinchScale * 100)}% · ${pinchItems[pinchItemIndex].name}`, `Zoom: ${Math.round(pinchScale * 100)}% · ${w(pinchItems[pinchItemIndex].name)}`);
         };
 
         // 点击朗读（桌面端鼠标点击）
         viewport.onclick = e => {
           if (!pinchActive) return;
           const item = pinchItems[pinchItemIndex];
-          speak(item.name);
+          speak(w(item.name));
           if (item.type === 'shape') recordMastery('shape', item.name, true);
           else recordMastery('color', item.color, true);
         };
@@ -3207,7 +3253,7 @@
         pinchScale = 1;
         renderPinchItem();
         const item = pinchItems[pinchItemIndex];
-        speak(item.name);
+        speak(w(item.name));
       });
       document.getElementById('pinchReset').addEventListener('click', () => {
         pinchScale = 1;
@@ -3281,7 +3327,7 @@
         if (numEnlightenIdx >= numEnlightenQueue.length) {
           numEnlightenLevel++;
           if (numEnlightenLevel >= numEnlightenLevels.length) {
-            showNumCelebrate('太棒啦！', `你认识了 0 到 10 的数字！`, startNumEnlighten);
+            showNumCelebrate(t('太棒啦！', 'Great job!'), t(`你认识了 0 到 10 的数字！`, 'You learned numbers 0 to 10!'), startNumEnlighten);
             return;
           }
           buildNumEnlightenQueue();
@@ -3294,7 +3340,7 @@
           <div class="num-hint">第 ${numEnlightenLevel + 1} 关 · ${lv.name}</div>
           <div class="num-big" style="color:${item.color}">${item.display}</div>
           <div class="num-dots">${makeObjects(item.value)}</div>
-          <div class="num-hint">${item.value === 0 ? '0 表示没有哦' : `这是 ${item.value}`}</div>
+          <div class="num-hint">${item.value === 0 ? t('0 表示没有哦', '0 means none') : t(`这是 ${item.value}`, `This is ${item.value}`)}</div>
           <div class="num-choices" id="numEnlightenChoices"></div>
         `;
         const choicesEl = document.getElementById('numEnlightenChoices');
@@ -3316,7 +3362,7 @@
               numEnlightenIdx++;
               // 等答对语音播完再出下一题（0 的「0 就是没有」更长，固定 1000ms 时画面先跳、语音落在下一题上）；1000ms 保留为最短停顿
               const t0 = Date.now();
-              speak(item.value === 0 ? `真棒！0 就是没有，答对啦！` : `真棒！答对啦！`, { onend: () => {
+              speak(t(item.value === 0 ? `真棒！0 就是没有，答对啦！` : `真棒！答对啦！`, item.value === 0 ? 'Great job! Zero means none!' : "Great job! That's right!"), { onend: () => {
                 setTimeout(() => {
                   if (document.getElementById('numArea').hidden) return;
                   renderNumEnlighten();
@@ -3324,13 +3370,13 @@
               } });
             } else {
               btn.classList.add('is-wrong'); playWrong();
-              speak('再看看哦');
+              speak(t('再看看哦', 'Look again!'));
               setTimeout(() => btn.classList.remove('is-wrong'), 500);
             }
           });
           choicesEl.appendChild(btn);
         });
-        setTimeout(() => speak(item.value === 0 ? `0 表示没有，跟我读，零——` : `跟我读，${item.name}——`, { queue: true }), 200);
+        setTimeout(() => speak(t(item.value === 0 ? `0 表示没有，跟我读，零——` : `跟我读，${item.name}——`, item.value === 0 ? 'Zero means none. Say it with me: zero!' : `Say it with me: ${wl(item.name)}!`), { queue: true }), 200);
       }
 
       /* ===== 数数小能手（F-7.3） ===== */
@@ -3360,13 +3406,13 @@
         const objColor = pick(colors);
         c.innerHTML = `
           <div class="num-hint">第 ${numCountLevel + 1} 关 · ${lv.name}</div>
-          <div class="num-hint">数一数，有几个？点一点！</div>
+          <div class="num-hint">${t('数一数，有几个？点一点！', 'Count them! Tap each one!')}</div>
           <div class="count-objects" id="countObjects"></div>
           <div class="num-choices" id="countChoices" style="display:none"></div>
         `;
         const objsEl = document.getElementById('countObjects');
         if (numCountTarget === 0) {
-          objsEl.innerHTML = '<div class="num-hint" style="color:#999">这里什么都没有哦，选 0 吧！</div>';
+          objsEl.innerHTML = '<div class="num-hint" style="color:#999">' + t('这里什么都没有哦，选 0 吧！', 'Nothing here. Pick 0!') + '</div>';
           showCountChoices();
         } else {
           for (let i = 0; i < numCountTarget; i++) {
@@ -3414,13 +3460,13 @@
                 numCountIdx++;
                 // 等答对语音播完再出下一题（0 的「表示没有」更长，固定 1200ms 时语音会落在下一题上）；1200ms 保留为最短停顿
                 const t0 = Date.now();
-                speak(numCountTarget === 0 ? `对了！0 个，表示没有！` : `对了！${numCountTarget} 个！`, { onend: () => {
+                speak(t(numCountTarget === 0 ? `对了！0 个，表示没有！` : `对了！${numCountTarget} 个！`, numCountTarget === 0 ? 'Yes! Zero. That means none!' : `Yes! ${w(numbers[numCountTarget].name)}!`), { onend: () => {
                   setTimeout(() => {
                     if (document.getElementById('numArea').hidden) return;
                     if (numCountIdx >= 5) {
                       numCountLevel++;
                       if (numCountLevel >= numCountLevels.length) {
-                        showNumCelebrate('太棒啦！', '你成了数数小能手！', startNumCount);
+                        showNumCelebrate(t('太棒啦！', 'Great job!'), t('你成了数数小能手！', "You're a counting star!"), startNumCount);
                         return;
                       }
                       numCountIdx = 0;
@@ -3430,15 +3476,15 @@
                 } });
               } else {
                 btn.classList.add('is-wrong'); playWrong();
-                speak('再数一次试试看');
+                speak(t('再数一次试试看', 'Count again!'));
                 setTimeout(() => btn.classList.remove('is-wrong'), 500);
               }
             });
             choicesEl.appendChild(btn);
           });
-          speak('数好了吗？选一个数字吧', { queue: true });
+          speak(t('数好了吗？选一个数字吧', 'Done counting? Pick a number!'), { queue: true });
         }
-        setTimeout(() => speak('数一数，有几个？伸出小手指，一个一个点', { queue: true }), 200);
+        setTimeout(() => speak(t('数一数，有几个？伸出小手指，一个一个点', 'Count them! Use your finger and tap each one!'), { queue: true }), 200);
       }
 
       /* ===== 数字找朋友（F-7.4） ===== */
@@ -3459,7 +3505,7 @@
         if (numMatchIdx >= 5) {
           numMatchLevel++;
           if (numMatchLevel >= numMatchLevels.length) {
-            showNumCelebrate('太棒啦！', '你交到了好多数字好朋友！', startNumMatch);
+            showNumCelebrate(t('太棒啦！', 'Great job!'), t('你交到了好多数字好朋友！', 'You made lots of number friends!'), startNumMatch);
             return;
           }
           numMatchIdx = 0;
@@ -3470,7 +3516,7 @@
         c.innerHTML = `
           <div class="num-hint">第 ${numMatchLevel + 1} 关 · ${lv.name} · 第 ${numMatchIdx + 1} / 5 题</div>
           <div class="match-top" style="color:${numbers[numMatchTarget].color}">${numbers[numMatchTarget].display}</div>
-          <div class="num-hint">${numMatchTarget === 0 ? '0 的朋友在哪里？找一找，哪组什么都没有？' : `${numMatchTarget} 的朋友在哪里？找一找，哪组有 ${numMatchTarget} 个？`}</div>
+          <div class="num-hint">${numMatchTarget === 0 ? t('0 的朋友在哪里？找一找，哪组什么都没有？', "Where is zero's friend? Which group has none?") : t(`${numMatchTarget} 的朋友在哪里？找一找，哪组有 ${numMatchTarget} 个？`, `Where is ${wl(numbers[numMatchTarget].name)}'s friend? Which group has ${wl(numbers[numMatchTarget].name)}?`)}</div>
           <div class="match-groups" id="matchGroups"></div>
         `;
         const groupsEl = document.getElementById('matchGroups');
@@ -3485,7 +3531,7 @@
           grp.className = 'match-group';
           grp.type = 'button';
           if (v === 0) {
-            grp.innerHTML = '<span style="color:#999;font-size:14px">空</span>';
+            grp.innerHTML = '<span style="color:#999;font-size:14px">' + t('空', 'Empty') + '</span>';
           } else {
             // 用认识数字里同数字的固定图标代替抽象色点，孩子数的是认识过的东西
             grp.innerHTML = makeObjects(v);
@@ -3499,7 +3545,7 @@
               numMatchIdx++;
               // 等答对语音播完再出下一题（同数字启蒙/数数：固定 1200ms 时语音会落在下一题上）；1200ms 保留为最短停顿
               const t0 = Date.now();
-              speak(numMatchTarget === 0 ? `0 和空的是好朋友！` : `${numMatchTarget} 和 ${numMatchTarget} 个是好朋友！`, { onend: () => {
+              speak(t(numMatchTarget === 0 ? `0 和空的是好朋友！` : `${numMatchTarget} 和 ${numMatchTarget} 个是好朋友！`, numMatchTarget === 0 ? 'Zero and the empty group are friends!' : `${w(numbers[numMatchTarget].name)} and ${wl(numbers[numMatchTarget].name)} are friends!`), { onend: () => {
                 setTimeout(() => {
                   if (document.getElementById('numArea').hidden) return;
                   renderNumMatch();
@@ -3507,13 +3553,13 @@
               } });
             } else {
               grp.classList.add('is-wrong'); playWrong();
-              speak('数数看，这是几个？');
+              speak(t('数数看，这是几个？', 'Count again. How many?'));
               setTimeout(() => grp.classList.remove('is-wrong'), 500);
             }
           });
           groupsEl.appendChild(grp);
         });
-        setTimeout(() => speak(numMatchTarget === 0 ? `0 的朋友在哪里？哪组什么都没有？` : `${numMatchTarget} 的朋友在哪里？哪组有 ${numMatchTarget} 个？`, { queue: true }), 200);
+        setTimeout(() => speak(t(numMatchTarget === 0 ? `0 的朋友在哪里？哪组什么都没有？` : `${numMatchTarget} 的朋友在哪里？哪组有 ${numMatchTarget} 个？`, numMatchTarget === 0 ? "Where is zero's friend? Which group has none?" : `Where is ${wl(numbers[numMatchTarget].name)}'s friend? Which group has ${wl(numbers[numMatchTarget].name)}?`), { queue: true }), 200);
       }
 
       /* ===== 数字排排队（F-7.5） ===== */
@@ -3534,7 +3580,7 @@
       }
       function renderNumOrder() {
         if (numOrderLevel >= numOrderLevels.length) {
-          showNumCelebrate('太棒啦！', '火车出发啦！你排好了所有数字！', startNumOrder);
+          showNumCelebrate(t('太棒啦！', 'Great job!'), t('火车出发啦！你排好了所有数字！', 'The train is ready! You lined up all the numbers!'), startNumOrder);
           return;
         }
         const lv = numOrderLevels[numOrderLevel];
@@ -3548,7 +3594,7 @@
         const c = numContent();
         c.innerHTML = `
           <div class="num-hint">第 ${numOrderLevel + 1} 关 · ${lv.name}</div>
-          <div class="num-hint">帮数字宝宝排队！从小到大排好！</div>
+          <div class="num-hint">${t('帮数字宝宝排队！从小到大排好！', 'Line up the numbers, from smallest to biggest!')}</div>
           <div class="order-train" id="orderTrain"></div>
           <div class="order-cards" id="orderCards"></div>
         `;
@@ -3605,15 +3651,15 @@
                   playCorrect(); tone(660, .1);
                   dropped = true;
                   // 拖对后读出该数字；最后一张时庆祝语排队，等数字读完再播
-                  speak(numbers[v].name);
+                  speak(w(numbers[v].name));
                   if (placed.every(p => p !== null)) {
                     score++; el.scoreText.textContent = `⭐ ${score}`;
-                    speak('火车出发啦！排好队了！', { queue: true });
+                    speak(t('火车出发啦！排好队了！', 'The train is ready! All lined up!'), { queue: true });
                     setTimeout(() => { numOrderLevel++; renderNumOrder(); }, 1500);
                   }
                 } else if (!placed[idx]) {
                   playWrong();
-                  speak('这个数字应该在哪里呢？');
+                  speak(t('这个数字应该在哪里呢？', 'Where does this number go?'));
                   dropped = true;
                 }
               }
@@ -3624,7 +3670,7 @@
           });
           cardsEl.appendChild(card);
         });
-        setTimeout(() => speak('帮数字宝宝排队！从小到大排好！', { queue: true }), 200);
+        setTimeout(() => speak(t('帮数字宝宝排队！从小到大排好！', 'Line up the numbers, from smallest to biggest!'), { queue: true }), 200);
       }
 
       /* ===== 数物配对卡（F-7.6） ===== */
@@ -3642,7 +3688,7 @@
       }
       function renderNumMemory() {
         if (numMemLevel >= numMemLevels.length) {
-          showNumCelebrate('太棒啦！', '全部找到了！你真厉害！', startNumMemory);
+          showNumCelebrate(t('太棒啦！', 'Great job!'), t('全部找到了！你真厉害！', 'You found them all! Great job!'), startNumMemory);
           return;
         }
         const lv = numMemLevels[numMemLevel];
@@ -3657,7 +3703,7 @@
         const c = numContent();
         c.innerHTML = `
           <div class="num-hint">第 ${numMemLevel + 1} 关 · ${lv.name}</div>
-          <div class="num-hint">翻一翻，找到数字和数量一样的卡片！</div>
+          <div class="num-hint">${t('翻一翻，找到数字和数量一样的卡片！', 'Flip the cards. Match the number with the dots!')}</div>
           <div class="mem-grid" id="memGrid"></div>
         `;
         const grid = document.getElementById('memGrid');
@@ -3685,13 +3731,13 @@
           btn.addEventListener('click', () => onMemCardClick(btn, card, i));
           grid.appendChild(btn);
         });
-        setTimeout(() => speak('翻一翻，找到数字和数量一样的卡片！', { queue: true }), 200);
+        setTimeout(() => speak(t('翻一翻，找到数字和数量一样的卡片！', 'Flip the cards. Match the number with the dots!'), { queue: true }), 200);
       }
       function onMemCardClick(btn, card, idx) {
         if (numMemLock || btn.classList.contains('flipped') || btn.classList.contains('matched')) return;
         btn.classList.add('flipped');
         playTick();
-        if (card.type === 'num') speak(numbers[card.value].name);
+        if (card.type === 'num') speak(w(numbers[card.value].name));
         else speak(String(card.value));
         numMemFlipped.push({ btn, card, idx });
         if (numMemFlipped.length === 2) {
@@ -3702,7 +3748,7 @@
               a.btn.classList.add('matched');
               b.btn.classList.add('matched');
               playCorrect();
-              const matchedText = `${a.card.value === 0 ? '0 和空盘子' : `${a.card.value} 和 ${a.card.value} 个`}，配对成功！`;
+              const matchedText = t(`${a.card.value === 0 ? '0 和空盘子' : `${a.card.value} 和 ${a.card.value} 个`}，配对成功！`, a.card.value === 0 ? 'Zero and the empty plate. A match!' : `${w(numbers[a.card.value].name)} and ${wl(numbers[a.card.value].name)}. A match!`);
               numMemMatched++;
               score++; el.scoreText.textContent = `⭐ ${score}`;
               numMemFlipped = []; numMemLock = false;
@@ -3725,7 +3771,7 @@
               a.btn.classList.remove('flipped');
               b.btn.classList.remove('flipped');
               playWrong();
-              speak('记住它们的位置哦');
+              speak(t('记住它们的位置哦', 'Remember where they are!'));
               numMemFlipped = []; numMemLock = false;
             }, 900);
           }
@@ -3757,7 +3803,21 @@
         soundEnabled = !soundEnabled;
         el.soundButton.textContent = soundEnabled ? '🔊' : '🔇';
         el.soundButton.setAttribute('aria-label', soundEnabled ? '关闭声音' : '打开声音');
-        if (soundEnabled && mode === 'levels') speak(`请选择 ${currentColor.name}`);
+        if (soundEnabled && mode === 'levels') speak(t(`请选择 ${currentColor.name}`, `Please pick ${wl(currentColor.name)}!`));
+      });
+
+      // 英文模式开关：按钮上写的是「点下去会切到的语言」，选择记在进度里，下次打开保持
+      const langButton = document.getElementById('langButton');
+      function renderLangButton() {
+        langButton.textContent = isEn() ? '中' : 'EN';
+        langButton.setAttribute('aria-label', isEn() ? '切换到中文模式' : '切换到英文模式');
+      }
+      renderLangButton();
+      langButton.addEventListener('click', () => {
+        lang = isEn() ? 'zh' : 'en';
+        const p = loadProgress(); p.lang = lang; saveProgress(p);
+        renderLangButton();
+        speak(t('中文模式', 'English mode!'));
       });
 
       // ---- PWA Service Worker 注册（F-6.1） ----
